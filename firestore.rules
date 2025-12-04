@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function roleIs(role) {
+      return isSignedIn() && userDoc(request.auth.uid).data.role == role;
+    }
+
+    function approvedStudent() {
+      return roleIs('student') && userDoc(request.auth.uid).data.isApproved == true;
+    }
+
+    function teacherOwnsAppointment() {
+      // allow if teacherId matches auth or if the teacher document referenced has uid matching auth
+      return resource.data.teacherId == request.auth.uid ||
+        (exists(/databases/$(database)/documents/teachers/$(resource.data.teacherId)) &&
+          get(/databases/$(database)/documents/teachers/$(resource.data.teacherId)).data.uid == request.auth.uid);
+    }
+
+    match /users/{uid} {
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow update: if roleIs('admin') ||
+        (isSignedIn() && request.auth.uid == uid &&
+          request.resource.data.diff(resource.data).changedKeys().hasOnly([
+            'displayName','department','photoURL','emailVerified','isApproved','updatedAt'
+          ]));
+      allow delete: if roleIs('admin');
+    }
+
+    match /teachers/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if roleIs('admin') || (isSignedIn() && request.auth.uid == uid);
+      allow delete: if roleIs('admin');
+    }
+
+    match /appointments/{id} {
+      allow read: if isSignedIn() &&
+        (resource.data.studentId == request.auth.uid ||
+         teacherOwnsAppointment() ||
+         roleIs('teacher') ||
+         roleIs('admin'));
+
+      allow create: if approvedStudent();
+
+      allow update: if roleIs('admin') ||
+        ((roleIs('teacher') || teacherOwnsAppointment()) && request.resource.data.status in ['approved','cancelled','completed']) ||
+        (approvedStudent() && request.resource.data.studentId == request.auth.uid);
+
+      allow delete: if roleIs('admin');
+    }
+
+    match /messages/{id} {
+      // Privacy: only sender or receiver may read; admin cannot read others' messages
+      allow read: if isSignedIn() &&
+        (resource.data.receiverId == request.auth.uid ||
+         resource.data.senderId == request.auth.uid);
+
+      allow create: if isSignedIn();
+
+      allow update: if roleIs('admin') ||
+        (isSignedIn() &&
+         request.auth.uid == resource.data.receiverId &&
+         request.resource.data.diff(resource.data).changedKeys().hasOnly(['isRead']));
+
+      allow delete: if roleIs('admin');
+    }
+  }
+}
