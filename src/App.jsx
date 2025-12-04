@@ -24,7 +24,6 @@ const ManageUsers = lazy(() => import('./components/admin/ManageUsers'))
 
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'))
 const AddTeacher = lazy(() => import('./components/admin/AddTeacher'))
-const ManageTeachers = lazy(() => import('./components/admin/ManageTeachers'))
 const ApproveStudents = lazy(() => import('./components/admin/ApproveStudents'))
 
 const TeacherDashboard = lazy(() => import('./components/teacher/TeacherDashboard'))

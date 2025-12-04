@@ -8,6 +8,8 @@
 
 Modern SaaS-style platform for scheduling and managing student–teacher appointments with role-based dashboards, approvals, messaging, and theming.
 
+**Live:** https://student-teacher-7030e.web.app
+
 ## Features
 - Role-aware portals: Admin, Teacher, Student with protected routes and approval gates.
 - Firebase Auth (email + Google), Firestore data (users/teachers/appointments/messages).
@@ -23,6 +25,11 @@ Modern SaaS-style platform for scheduling and managing student–teacher appoint
 - Framer Motion
 - Firebase Auth + Firestore
 - React Toastify, React Icons
+
+## Role Flows
+- Admin: create/manage users, add teachers, approve students, update roles, soft-remove accounts.
+- Teacher: manage availability, approve/cancel appointments, reply to student messages, view dashboard stats.
+- Student: search/book teachers, view/ cancel appointments, message teachers, require approval before dashboard access.
 
 ## Getting Started
 1. Install deps:
@@ -54,11 +61,28 @@ Publish the rules in `firestore.rules` to match the app’s authorization (role-
 - `npm run preview` – preview build
 - `npm run lint` – eslint
 
+## Firebase Setup (quick)
+```bash
+firebase login
+firebase init hosting    # public: dist, single page: yes
+npm run build
+firebase deploy --only hosting
+# optional: firebase deploy --only firestore:rules
+```
+Ensure `src/config/firebase.js` matches your Firebase project if you change projects.
+
 ## Admin & Roles
 - Use `/create-admin` with the access code to bootstrap an admin.
 - Admin can manage users (change roles, approve, remove) via `/admin/users`.
 - Teachers must have a `teachers/{uid}` doc; creation is automatic on teacher signup.
 - Students require approval before dashboard access.
+
+## Key Routes
+- Public: `/`, `/login`, `/register`, `/register-teacher`, `/forgot-password`, `/verify-email`
+- Admin: `/admin`, `/admin/users`, `/admin/add-teacher`, `/admin/approve-students`
+- Teacher: `/teacher`, `/teacher/schedule`, `/teacher/appointments`, `/teacher/messages`
+- Student: `/student`, `/student/search`, `/student/book/:teacherId`, `/student/appointments`, `/student/messages`
+- Profile: `/profile`
 
 ## UI/UX
 - Responsive breakpoints with mobile-first cards and clean desktop layouts.
